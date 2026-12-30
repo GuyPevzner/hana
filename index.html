@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>חנ״א — חיפוש עבירות</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050d22">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="home">
+  <div id="scene" role="img" aria-label="ניידת משטרה בלילה עם גשר תאורה כחול ואדום"><i class="gb"></i><i class="gr"></i></div>
+  <header>
+    <img class="logo" src="icons/beacon.webp" alt="">
+    <h1>חנ״א — חיפוש עבירות</h1>
+    <button id="loc" type="button"><img src="icons/pin.webp" alt=""><span>איפה אני<b id="loctxt">איתור מיקום</b></span></button>
+  </header>
+  <div class="tape cordon" aria-hidden="true"></div>
+  <form id="search" role="search" autocomplete="off">
+    <span class="led red" aria-hidden="true"><i></i><i></i></span>
+    <div class="field">
+      <img src="icons/search.webp" alt="">
+      <input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="סמל סעיף או שם עבירה" aria-label="חיפוש לפי סמל סעיף או שם עבירה">
+      <button id="clear" type="button" aria-label="ניקוי החיפוש" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#0a1c44" stroke-width="3" stroke-linecap="round"/></svg></button>
+    </div>
+    <span class="led blue" aria-hidden="true"><i></i><i></i></span>
+  </form>
+  <nav id="quick" aria-label="חיפוש מהיר"></nav>
+  <section id="favs" aria-label="מועדפים שלי">
+    <h2><img src="icons/star.webp" alt="">מועדפים שלי</h2>
+    <div id="favlist"></div>
+  </section>
+  <main id="results" tabindex="-1" aria-live="polite"></main>
+  <footer><p><b>חנ״א גרסה 15.87.208, דצמבר 2026.</b> כלי עזר בלבד, אינו מחליף את החוברת הרשמית.</p></footer>
+</div>
+<button id="homebtn" type="button" aria-label="חזרה לעמוד הראשי"><img src="icons/home.webp" alt=""></button>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle" hidden><div><div id="sicon"></div><h2 id="stitle"></h2><p id="stext"></p><p id="ssrc"></p><button id="sclose" type="button">סגירה</button></div></div>
+<div id="lsheet" role="dialog" aria-modal="true" aria-labelledby="ltitle" hidden><form>
+  <img id="licon" src="icons/pin.webp" alt=""><h2 id="ltitle">איפה אני</h2>
+  <p id="lmsg" role="status"></p>
+  <label for="laddr">מקום העבירה</label><textarea id="laddr" rows="2" placeholder="רחוב, כביש, צומת או ק״מ"></textarea>
+  <p id="lgeo"></p>
+  <button id="lok" type="submit">אישור</button>
+  <div class="lrow"><button id="lnew" type="button">איתור מחדש</button><button id="ldel" type="button">מחיקת מיקום</button></div>
+  <p id="losm">כתובות: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+</form></div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
