@@ -7,6 +7,7 @@ const app=$('app'),q=$('q'),results=$('results');
 const img=n=>`<img src="icons/${n}.webp" alt="">`;
 const badge=(c,p)=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="${c}"/><path d="${p}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const IC={ok:badge('#17a058','m18 33 10 10 19-21'),bad:badge('#5d7096','M22 22l20 20M42 22 22 42'),spin:'<img class="spin" src="icons/update.webp" alt="">',
+  warn:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 44 41H4Z" fill="none" stroke="#d9c8ff" stroke-width="4" stroke-linejoin="round"/><path d="M24 18v11m0 6v.500" stroke="#d9c8ff" stroke-width="4.500" stroke-linecap="round"/></svg>',
   starline:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.100 6.400 7 1-5.100 4.900 1.200 7L12 18l-6.200 3.300 1.200-7L1.900 9.400l7-1Z"/></svg>'};
 for(const n of['phone','speed','light','park','belt','drink','helmet','fine','court','pts','text','law','note','copy','pin'])IC[n]=img(n);
 // חיפוש מהיר: כל קטגוריה נבחרת לפי פרק/נושא בחוברת ולפי שם העבירה
@@ -54,12 +55,16 @@ const fineText=r=>/\d/.test(r.f)?r.f+'\u00a0₪':r.f;
 const ptsText=r=>r.p+' נקודות';
 const noteItems=r=>[...r.g.map(g=>['flag',g]),...r.n.map(n=>/^-/.test(n)?['sub',n.replace(/^-\s*/,'')]:['',n]),
   ...(r.cam?[['','סמל סעיף מקביל לאכיפה באמצעות מצלמה: '+r.cam]]:[]),...(r.par?[['','אכיפה באמצעות מצלמה. סמל סעיף מקביל לאכיפה רגילה: '+r.par]]:[])];
-// דגלים אדומים תמיד גלויים. הערות קצרות פתוחות, וארוכות נפתחות בלחיצה כדי לא להסתיר את נוסח האישום.
+// כל ההערות פתוחות, הדגלים האדומים ראשונים. לחיצה על הכותרת מקפלת.
+const tlt=notes=>notes.some(n=>/תלת["״]ן/.test(n[1]));
 function notesHTML(notes){
   if(!notes.length)return'';
-  const flags=notes.filter(n=>n[0]==='flag'),rest=notes.filter(n=>n[0]!=='flag'),li=a=>`<ul>${a.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`;
-  const open=rest.map(n=>n[1]).join('').length<=160;
-  return`<div class="notes">${rest.length?`<details${open?' open':''}><summary>${IC.note}<span>הערות אכיפה</span><i aria-hidden="true"></i></summary>${li(rest)}</details>`:`<h4>${IC.note}הערות אכיפה</h4>`}${flags.length?li(flags):''}</div>
+  // תלת"ן: ריבוע סגול שקופץ ראשון, והדגל עצמו הוא הכותרת שלו
+  const tl=tlt(notes),head=tl&&notes.find(n=>n[0]==='flag'&&/תלת["״]ן/.test(n[1]));
+  if(head)notes=notes.filter(n=>n!==head);
+  const title=head?head[1].replace(/\s*\(ראה הערות\)/,''):tl?'תלת"ן':'הערות אכיפה';
+  const all=[...notes.filter(n=>n[0]==='flag'),...notes.filter(n=>n[0]!=='flag')];
+  return`<div class="notes${tl?' tl':''}"><details open><summary>${tl?IC.warn:IC.note}<span>${esc(title)}</span><i aria-hidden="true"></i></summary>${all.length?`<ul>${all.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`:''}</details></div>
 `;
 }
 function card(r){
@@ -67,8 +72,8 @@ function card(r){
   const lvl=r.p>=8?'hi':r.p?'mid':'lo';
   return`<article data-k="${esc(r.k)}"><div class="top">${plate(r.c)}<button type="button" class="star" aria-pressed="${on}">${IC.starline}<span>${on?'במועדפים':'הוסף למועדפים'}</span></button></div>
 <h3>${esc(r.t)}</h3>
-<div class="two"><div>${court?IC.court:IC.fine}${court?`<b class="stamp">${esc(r.f)}</b>`:`<span><small>קנס (הפרה)</small><b>${esc(fineText(r))}</b></span>`}</div><div class="${lvl}">${IC.pts}<span><small>נקודות</small><b>${esc(r.p)}</b></span></div></div>
-${notesHTML(notes)}<div class="sec"><h4>${IC.text}נוסח אישום</h4><p>${esc(r.b)}</p></div>
+${tlt(notes)?notesHTML(notes):''}<div class="two"><div>${court?IC.court:IC.fine}${court?`<b class="stamp">${esc(r.f)}</b>`:`<span><small>קנס (הפרה)</small><b>${esc(fineText(r))}</b></span>`}</div><div class="${lvl}">${IC.pts}<span><small>נקודות</small><b>${esc(r.p)}</b></span></div></div>
+${tlt(notes)?'':notesHTML(notes)}<div class="sec"><h4>${IC.text}נוסח אישום</h4><p>${esc(r.b)}</p></div>
 <div class="sec"><h4>${IC.law}תקנה / סעיף חוק</h4><p>${esc(r.l)}</p></div>
 <div class="sec place">${placeHTML()}</div>
 <button type="button" class="copy">${IC.copy}העתקה</button></article>`;

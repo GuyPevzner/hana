@@ -166,11 +166,16 @@ h3{font-size:24px;font-weight:800;line-height:1.25}
 
 /* enforcement notes, right under the fine */
 .notes{border:3px solid #0b0b0b;border-radius:14px;background:var(--yel);color:#0b0b0b;overflow:hidden}
-.notes summary,.notes h4{display:flex;align-items:center;gap:9px;min-height:54px;padding:4px 12px;font-size:20px;font-weight:800;list-style:none;cursor:pointer}.notes h4{cursor:auto}
-.notes summary::-webkit-details-marker{display:none}.notes summary img,.notes h4 img{width:42px;flex:none}
+.notes summary{display:flex;align-items:center;gap:9px;min-height:54px;padding:4px 12px;font-size:20px;font-weight:800;list-style:none;cursor:pointer}
+.notes summary::-webkit-details-marker{display:none}.notes summary img{width:42px;flex:none}
 .notes summary i{margin-inline-start:auto;width:13px;height:13px;border:solid #0b0b0b;border-width:0 4px 4px 0;transform:translateY(-3px) rotate(45deg);flex:none;margin-inline-end:5px}.notes details[open] summary i{transform:translateY(3px) rotate(225deg)}
 .notes summary:focus-visible{outline:3px solid #0b47c2;outline-offset:-3px}
 .notes ul{margin:0;padding:12px 14px;list-style:none;display:grid;gap:8px;background:#fff8d6}
 .notes li{position:relative;padding-inline-start:17px;font-size:18px;line-height:1.5}.notes li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:8px;height:8px;border-radius:50%;background:#0b0b0b}
 .notes li.sub{margin-inline-start:18px}.notes li.sub::before{background:#8a6d00}
 .notes li.flag{background:#c00a20;color:#fff;font-weight:700;border-radius:9px;padding:7px 12px}.notes li.flag::before{display:none}
+/* Taltan alert: first thing in the card */
+.notes.tl{background:#2c1c57;border-color:#b79bff;color:#fff;box-shadow:0 6px 18px #2c1c5780;animation:pop .45s cubic-bezier(.2,1.500,.4,1) .12s both}
+.tl summary{font-size:23px;color:#d9c8ff}.tl summary svg{width:40px;flex:none}.tl summary i{border-color:#d9c8ff}.tl summary:focus-visible{outline-color:#fff}
+.tl ul{background:none;padding-top:2px}.tl li{font-size:19px}.tl li::before,.tl li.sub::before{background:#fff}
+@keyframes pop{from{opacity:0;transform:scale(.86)}}
