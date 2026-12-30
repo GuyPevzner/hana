@@ -54,15 +54,22 @@ const fineText=r=>/\d/.test(r.f)?r.f+'\u00a0₪':r.f;
 const ptsText=r=>r.p+' נקודות';
 const noteItems=r=>[...r.g.map(g=>['flag',g]),...r.n.map(n=>/^-/.test(n)?['sub',n.replace(/^-\s*/,'')]:['',n]),
   ...(r.cam?[['','סמל סעיף מקביל לאכיפה באמצעות מצלמה: '+r.cam]]:[]),...(r.par?[['','אכיפה באמצעות מצלמה. סמל סעיף מקביל לאכיפה רגילה: '+r.par]]:[])];
+// דגלים אדומים תמיד גלויים. הערות קצרות פתוחות, וארוכות נפתחות בלחיצה כדי לא להסתיר את נוסח האישום.
+function notesHTML(notes){
+  if(!notes.length)return'';
+  const flags=notes.filter(n=>n[0]==='flag'),rest=notes.filter(n=>n[0]!=='flag'),li=a=>`<ul>${a.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`;
+  const open=rest.map(n=>n[1]).join('').length<=160;
+  return`<div class="notes">${rest.length?`<details${open?' open':''}><summary>${IC.note}<span>הערות אכיפה</span><i aria-hidden="true"></i></summary>${li(rest)}</details>`:`<h4>${IC.note}הערות אכיפה</h4>`}${flags.length?li(flags):''}</div>
+`;
+}
 function card(r){
   const on=favs.includes(r.k),notes=noteItems(r),court=!/\d/.test(r.f);
   const lvl=r.p>=8?'hi':r.p?'mid':'lo';
   return`<article data-k="${esc(r.k)}"><div class="top">${plate(r.c)}<button type="button" class="star" aria-pressed="${on}">${IC.starline}<span>${on?'במועדפים':'הוסף למועדפים'}</span></button></div>
 <h3>${esc(r.t)}</h3>
 <div class="two"><div>${court?IC.court:IC.fine}${court?`<b class="stamp">${esc(r.f)}</b>`:`<span><small>קנס (הפרה)</small><b>${esc(fineText(r))}</b></span>`}</div><div class="${lvl}">${IC.pts}<span><small>נקודות</small><b>${esc(r.p)}</b></span></div></div>
-<div class="sec"><h4>${IC.text}נוסח אישום</h4><p>${esc(r.b)}</p></div>
+${notesHTML(notes)}<div class="sec"><h4>${IC.text}נוסח אישום</h4><p>${esc(r.b)}</p></div>
 <div class="sec"><h4>${IC.law}תקנה / סעיף חוק</h4><p>${esc(r.l)}</p></div>
-${notes.length?`<div class="sec"><h4>${IC.note}הערות אכיפה</h4><ul>${notes.map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul></div>`:''}
 <div class="sec place">${placeHTML()}</div>
 <button type="button" class="copy">${IC.copy}העתקה</button></article>`;
 }
