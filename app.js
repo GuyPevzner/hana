@@ -153,27 +153,44 @@ const locate=alive=>new Promise((ok,no)=>{
   const stop=()=>best?end():t=setTimeout(end,12000);
   t=setTimeout(stop,10000);
 });
-async function lookup(lat,lon,zoom){
+async function lookup(lat,lon,zoom,extra=''){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
   try{
-    const r=await fetch(`${GEO}?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=${zoom}&addressdetails=1&namedetails=1&accept-language=he`,{signal:c.signal});
+    const r=await fetch(`${GEO}?format=jsonv2&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&zoom=${zoom}&addressdetails=1&namedetails=1&accept-language=he${extra}`,{signal:c.signal});
     if(!r.ok)throw 0;const j=await r.json();if(j.error)throw 0;return j;
   }finally{clearTimeout(t)}
 }
 const town=a=>a.city||a.town||a.village||a.hamlet||a.municipality||'';
+const metres=(a,b,c,d)=>Math.hypot((a-c)*111200,(b-d)*111200*Math.cos(a*Math.PI/180));
+// שמות מחלפים וצמתים (OpenStreetMap דרך Overture) שמורים באתר, בלי שליחה החוצה
+let JUN=null;
+async function junction(lat,lon){
+  try{JUN=JUN||await fetch('junctions.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){return''}
+  let best='',d=1500;for(const[n,a,b]of JUN){const m=metres(lat,lon,a,b);if(m<d){d=m;best=n}}
+  return best&&`ליד ${best}`;
+}
 async function address(lat,lon){
-  const j=await lookup(lat,lon,18),a=j.address||{};
+  const j=await lookup(lat,lon,18,'&layer=address'),a=j.address||{};
   let road=a.road||a.pedestrian||'',ref='';
-  if(road&&a.house_number)return[`${road} ${a.house_number}`,town(a)].filter(Boolean).join(', ');
+  if(road&&a.house_number)return{text:[road,town(a)].filter(Boolean).join(', '),num:String(a.house_number)};
   // בלי מספר בית: שאלה שנייה על הכביש עצמו, כדי לקבל את מספר הכביש. השירות מרשה בקשה אחת בשנייה.
   try{
     await new Promise(r=>setTimeout(r,1100));
     const w=await lookup(lat,lon,17);
     if(w.category==='highway'){ref=String(w.namedetails?.ref||'').split(';')[0].trim();road=w.address?.road||road}
   }catch(e){}
-  const num=ref&&!new RegExp('(^|\\D)'+ref.replace(/\D/g,'')+'(\\D|$)').test(road)?`כביש ${ref}`:'';
-  return[num&&road?`${num} (${road})`:num||road,town(a)||a.suburb||a.county||''].filter(Boolean).join(', ');
+  if(/^\d+$/.test(road))road='כביש '+road;
+  const digits=ref.replace(/\D/g,''),named=/^כביש\s*\d/.test(road);
+  const num=digits&&!new RegExp('(^|\\D)'+digits+'(\\D|$)').test(road)?`כביש ${ref}`:'';
+  const hw=!!digits||named,near=hw?await junction(lat,lon):'';
+  return{text:[num&&road?`${num} (${road})`:num||road,near,town(a)||(near?'':a.suburb||a.county||'')].filter(Boolean).join(', '),num:'',hw,road:num||road};
 }
+// "הרצל, רחובות" + 12 = "הרצל 12, רחובות". ק״מ נכנס מיד אחרי שם הכביש.
+function join(text,num,km){
+  const[first,...rest]=text.split(',').map(x=>x.trim());
+  return[[first,num].filter(Boolean).join(first?' ':'מספר '),km&&`ק״מ ${km}`,...rest].filter(Boolean).join(', ');
+}
+const FIELDS=['laddr','lnum','lkm'],fill=(a='',b='',c='')=>[a,b,c].forEach((v,i)=>$(FIELDS[i]).value=v);
 const WHY={0:'הדפדפן הזה לא מאפשר מיקום.',1:'הגישה למיקום חסומה. צריך לאשר מיקום לאתר בהגדרות הטלפון או הדפדפן.',2:'הטלפון לא הצליח לקבוע מיקום. בדקו שהמיקום מופעל.',3:'האיתור נמשך יותר מדי. נסו שוב בשטח פתוח.'};
 function drawSheet(msg,busy,warn){
   $('lmsg').textContent=msg;$('lmsg').className=warn?'warn':'';$('licon').className=busy?'seek':'';
@@ -181,7 +198,7 @@ function drawSheet(msg,busy,warn){
 }
 async function seek(){
   const id=++job,alive=()=>id===job;
-  draft=null;$('laddr').value='';drawSheet('מאתר מיקום…',true);
+  draft=null;fill();drawSheet('מאתר מיקום…',true);
   let p;
   try{p=await locate(alive)}catch(e){if(alive())drawSheet(`${WHY[e.code]||WHY[2]} אפשר לרשום את המקום ביד.`,false,true);return}
   if(!alive())return;
@@ -189,24 +206,26 @@ async function seek(){
   draft={lat,lon,acc,at:Date.now()};
   const low=acc>50?`דיוק נמוך, ${acc} מטר. בדקו את הכתובת לפני הרישום.`:'';
   drawSheet('מחפש כתובת…',true);
-  let addr='';try{addr=await address(lat,lon)}catch(e){}
+  let r=null;try{r=await address(lat,lon)}catch(e){}
   if(!alive())return;
-  if(addr&&!$('laddr').value.trim())$('laddr').value=addr;
-  drawSheet(addr?low||'כתובת משוערת לפי המקום שבו אתם עומדים':'לא התקבלה כתובת. נקודת הציון נקלטה, אפשר לרשום את המקום ביד.',false,!addr||!!low);
+  if(r?.text&&!$('laddr').value.trim())$('laddr').value=r.text;
+  if(r?.num&&!$('lnum').value.trim())$('lnum').value=r.num;
+  const tip=!r?.text?'לא התקבלה כתובת. נקודת הציון נקלטה, אפשר לרשום את המקום ביד.':r.num?'מספר הבית משוער, בדקו מול השלט.':!r.road?'לא נמצא רחוב בנקודה הזאת, רשמו את המקום ביד.':r.hw?'הוסיפו ק״מ לפי השלט בכביש.':'מספר הבית לא מופיע במפה, הוסיפו לפי השלט.';
+  drawSheet([low,tip].filter(Boolean).join(' '),false,!r?.text||!!low);
 }
 function openLoc(){
   $('lsheet').hidden=false;q.blur();
   if(!fresh())return seek();
-  job++;draft={...place};$('laddr').value=place.addr;drawSheet('',false);
+  job++;draft={...place};fill(...place.raw);drawSheet('',false);
 }
-const closeLoc=()=>{job++;draft=null;$('lsheet').hidden=true;$('laddr').blur()};
+const closeLoc=()=>{job++;draft=null;$('lsheet').hidden=true;document.activeElement?.blur()};
 $('loc').onclick=openLoc;$('lnew').onclick=seek;
 $('ldel').onclick=()=>{place=null;drawLoc();closeLoc()};
 $('lsheet').onclick=e=>{if(e.target===$('lsheet'))closeLoc()};
 $('lsheet').firstElementChild.onsubmit=e=>{
-  e.preventDefault();const addr=$('laddr').value.trim().replace(/\s+/g,' ');
+  e.preventDefault();const raw=FIELDS.map(f=>$(f).value.trim().replace(/\s+/g,' ')),addr=join(...raw);
   if(!draft&&!addr)return closeLoc();
-  place={...(draft||{at:Date.now()}),addr};drawLoc();closeLoc();toast('המיקום נשמר לדוח');
+  place={...(draft||{at:Date.now()}),addr,raw};drawLoc();closeLoc();toast('המיקום נשמר לדוח');
 };
 addEventListener('keydown',e=>{if(e.key==='Escape')$('lsheet').hidden?goHome():closeLoc()});
 
