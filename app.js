@@ -32,6 +32,7 @@ const NSYN=Object.fromEntries(Object.entries(SYN).map(([k,v])=>[norm(k),v.split(
 function find(text){
   const n=norm(text);if(!n)return[];
   if(/^\d{1,4}$/.test(n)){
+    const exact=DATA.filter(r=>r.c===n);if(exact.length)return exact;
     const a=DATA.filter(r=>r.c.startsWith(n)).sort((x,y)=>x.c.localeCompare(y.c));
     const linked=n.length===4?DATA.filter(r=>r.par===n):[];
     const num=new RegExp('(^|\\D)'+n+'(\\D|$)');
@@ -94,7 +95,7 @@ function show(s){
   app.className=home?'home':'res';$('clear').hidden=home;
   if(q.value!==(s.q||''))q.value=s.q||'';
   if(home){results.innerHTML='';drawFavs();if(location.hash)history.back();return}
-  if(location.hash!=='#results')location.hash='results';
+  if(location.hash!=='#offences')location.hash='offences';
   if(!DATA.length){results.innerHTML=`<div class="empty">${failed?'טעינת המאגר נכשלה<br><button type="button" id="retry">ניסיון נוסף</button>':'טוען את המאגר…'}</div>`;return}
   let head='';
   if(s.fav)items=[byKey.get(s.fav)].filter(Boolean);
@@ -104,14 +105,20 @@ function show(s){
   results.innerHTML=`<div id="list">${head}${items.length?'':'<div class="empty">לא נמצאה עבירה מתאימה</div>'}</div>`;more();
 }
 const goHome=()=>{q.blur();closeLoc();show({})};
-window.addEventListener('hashchange',()=>{if(location.hash!=='#results'&&app.className==='res'){q.blur();show({})}});
+window.addEventListener('hashchange',()=>{if(location.hash!=='#offences'&&app.className==='res'){q.blur();show({})}});
 
 $('quick').innerHTML=Object.entries(CATS).map(([k,c])=>`<button type="button" data-cat="${k}">${IC[k]}<span>${c[0]}</span></button>`).join('');
 $('quick').onclick=e=>{const b=e.target.closest('[data-cat]');if(b)show({cat:b.dataset.cat})};
 $('favlist').onclick=e=>{const b=e.target.closest('.chip');if(b)show({fav:b.dataset.k})};
 $('homebtn').onclick=goHome;
-q.oninput=()=>show(q.value.trim()?{q:q.value}:{});
-$('search').onsubmit=e=>{e.preventDefault();q.blur()};
+// בהקלדת מספר לא קופצות תוצאות עד שהוקלד סמל סעיף מלא (4 ספרות). חיפוש במקלדת מחפש גם מספר חלקי, כמו תמרור 302.
+q.oninput=()=>{
+  const v=q.value.trim();
+  if(!/^\d{1,3}$/.test(v)){show(v?{q:q.value}:{});if(items.length===1&&items[0].c===v)q.blur();return}
+  $('clear').hidden=false;
+  if(app.className==='res'){state={};results.innerHTML=''}
+};
+$('search').onsubmit=e=>{e.preventDefault();if(q.value.trim())show({q:q.value});q.blur()};
 $('clear').onclick=()=>{show({});q.focus()};
 results.addEventListener('scroll',()=>{if(results.scrollTop+results.clientHeight>results.scrollHeight-1500)more()},{passive:true});
 results.addEventListener('touchmove',()=>{if(document.activeElement===q)q.blur()},{passive:true});
